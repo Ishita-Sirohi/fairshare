@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FairShare – split bills with friends and settle up with the fewest payments.">
+  <title>FairShare – Split bills, not friendships</title>
+  <meta name="claude:search" content="FairShare is a bill-splitting web app for trips, hostels and flatmates. Add friends and expenses, split equally or with custom amounts, see who owes what and settle up with the fewest payments. Dark cartoon style over an animated sunrise trip scene with moving vehicles, in English, Hindi, German and French. Similar to Splitwise.">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍕</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fredoka for Latin text, Baloo 2 for Hindi (Devanagari) -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Animated trip scene (drawn by scene.js) -->
+  <div id="scene" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🍕</span>
+      <div>
+        <h1>FairShare</h1>
+        <p class="tagline" data-i18n="app.tagline">Split bills, not friendships.</p>
+      </div>
+    </div>
+    <div class="group-bar">
+      <label for="groupSelect" class="sr-only" data-i18n="group.label">Current group</label>
+      <select id="groupSelect"></select>
+      <button id="newGroupBtn" class="btn btn-small btn-primary" type="button" data-i18n="group.new">+ New group</button>
+      <button id="renameGroupBtn" class="btn btn-small btn-icon" type="button" data-i18n-title="group.rename">✏️</button>
+      <button id="deleteGroupBtn" class="btn btn-small btn-icon" type="button" data-i18n-title="group.delete">🗑️</button>
+      <div class="lang-wrap">
+        <span aria-hidden="true">🌐</span>
+        <label for="langSelect" class="sr-only" data-i18n="lang.label">Language</label>
+        <select id="langSelect"></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="card" aria-labelledby="peopleTitle">
+        <h2 id="peopleTitle"><span aria-hidden="true">👥</span> <span data-i18n="people.title">People</span></h2>
+        <form id="personForm" class="row">
+          <label for="personName" class="sr-only" data-i18n="people.nameLabel">Friend's name</label>
+          <input id="personName" type="text" maxlength="20" autocomplete="off" data-i18n-placeholder="people.placeholder">
+          <button class="btn btn-primary" type="submit" data-i18n="people.add">Add</button>
+        </form>
+        <ul id="peopleList" class="chips"></ul>
+      </section>
+
+      <section class="card" id="expenseCard" aria-labelledby="expenseFormTitle">
+        <h2 id="expenseFormTitle">🧾 Add expense</h2>
+        <form id="expenseForm" novalidate>
+          <div class="field">
+            <label for="expDesc" data-i18n="exp.desc">What was it for?</label>
+            <input id="expDesc" type="text" maxlength="40" autocomplete="off" data-i18n-placeholder="exp.descPh">
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="expAmount" data-i18n="exp.amount">Amount (₹)</label>
+              <input id="expAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="field">
+              <label for="expPaidBy" data-i18n="exp.paidBy">Paid by</label>
+              <select id="expPaidBy"></select>
+            </div>
+          </div>
+          <fieldset class="field">
+            <legend data-i18n="exp.howSplit">How to split?</legend>
+            <div class="toggle">
+              <label><input type="radio" name="splitType" value="equal" checked><span data-i18n="exp.equal">⚖️ Equally</span></label>
+              <label><input type="radio" name="splitType" value="custom"><span data-i18n="exp.custom">✍️ Custom amounts</span></label>
+            </div>
+          </fieldset>
+          <div id="splitArea" class="split-area"></div>
+          <p id="splitHint" class="hint"></p>
+          <p id="formError" class="error" role="alert"></p>
+          <div class="row">
+            <button type="submit" id="expSubmit" class="btn btn-primary btn-wide">Add expense</button>
+            <button type="button" id="expCancel" class="btn hidden" data-i18n="exp.cancel">Cancel</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="balanceTitle">
+        <h2 id="balanceTitle"><span aria-hidden="true">⚖️</span> <span data-i18n="bal.title">Balances</span></h2>
+        <ul id="balanceList" class="balance-list"></ul>
+      </section>
+
+      <section class="card card-highlight" aria-labelledby="settleTitle">
+        <h2 id="settleTitle"><span aria-hidden="true">🤝</span> <span data-i18n="settle.title">Settle up</span></h2>
+        <p class="hint" data-i18n="settle.hint">The fewest payments needed to clear every debt.</p>
+        <ul id="settleList" class="settle-list"></ul>
+        <button id="copyBtn" class="btn btn-green btn-wide" type="button" data-i18n="settle.copy">📋 Copy summary for WhatsApp</button>
+      </section>
+
+      <section class="card" aria-labelledby="historyTitle">
+        <h2 id="historyTitle"><span aria-hidden="true">📜</span> <span data-i18n="hist.title">Expenses</span> <span id="totalSpent" class="pill"></span></h2>
+        <ul id="expenseList" class="expense-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- Empty space at the bottom so the road scene is visible at the end of the page -->
+  <footer aria-hidden="true"></footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="modal" class="modal">
+    <form id="modalForm" method="dialog">
+      <h3 id="modalTitle"></h3>
+      <p id="modalText" class="hint"></p>
+      <label for="modalInput" class="sr-only">Name</label>
+      <input id="modalInput" type="text" maxlength="30" autocomplete="off">
+      <div class="row row-end">
+        <button type="button" id="modalCancel" class="btn"></button>
+        <button type="submit" id="modalOk" class="btn btn-primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="i18n.js"></script>
+  <script src="logic.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
