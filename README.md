@@ -3,8 +3,7 @@
 A bill-splitting web app for trips, hostels and flatmates. Add your friends, log who paid for what, and FairShare tells you **exactly who should pay whom, using the fewest payments.**
 
 **🔗 Live demo:** https://Ishita-Sirohi.github.io/fairshare/
-
-!\[FairShare desktop screenshot](screenshots/desktop.png)
+![FairShare desktop screenshot](desktop.png)
 
 ## The problem
 
